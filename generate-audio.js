@@ -43,9 +43,9 @@ const assets = [
 
 async function generateAll() {
   const tts = new MsEdgeTTS();
-  await tts.setMetadata("en-US-JennyNeural", OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+  await tts.setMetadata("en-IN-NeerjaNeural", OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
   
-  console.log("Starting speech generation for 26 files with en-US-JennyNeural voice...\n");
+  console.log("Starting speech generation for 26 files with en-IN-NeerjaNeural voice...\n");
   
   for (let i = 0; i < assets.length; i++) {
     const asset = assets[i];
