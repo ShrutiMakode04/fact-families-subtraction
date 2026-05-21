@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,6 +12,9 @@ if (!fs.existsSync(audioDir)) {
   fs.mkdirSync(audioDir, { recursive: true });
   console.log(`Created directory: ${audioDir}`);
 }
+
+const API_KEY = 'sk_b93df5c147f0d19c2461b4833ec17e7de0de0e900df2d13a';
+const VOICE_ID = 'Xb7hH8MSUJpSbSDYk0k2'; // Alice (reference voice)
 
 const assets = [
   { file: "welcome", text: "Fact Families Subtraction. Recognize and complete fact families for subtraction. Join Mio the Owl and Benny the Bear to learn how addition and subtraction equations form a happy math family!" },
@@ -42,10 +44,7 @@ const assets = [
 ];
 
 async function generateAll() {
-  const tts = new MsEdgeTTS();
-  await tts.setMetadata("en-IN-NeerjaNeural", OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-  
-  console.log("Starting speech generation for 26 files with en-IN-NeerjaNeural voice...\n");
+  console.log("Starting speech generation for 24 files with ElevenLabs Alice voice...\n");
   
   for (let i = 0; i < assets.length; i++) {
     const asset = assets[i];
@@ -53,56 +52,66 @@ async function generateAll() {
     console.log(`[${i + 1}/${assets.length}] Synthesizing "${asset.file}.mp3" -> "${asset.text}"`);
     
     try {
-      const { audioStream } = tts.toStream(asset.text);
-      const writer = fs.createWriteStream(filePath);
-      audioStream.pipe(writer);
-      
-      await new Promise((resolve, reject) => {
-        writer.on('finish', resolve);
-        writer.on('error', (err) => {
-          writer.close();
-          reject(err);
-        });
-        audioStream.on('error', (err) => {
-          writer.close();
-          reject(err);
-        });
+      const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}`, {
+        method: 'POST',
+        headers: {
+          'xi-api-key': API_KEY,
+          'Content-Type': 'application/json',
+          'Accept': 'audio/mpeg'
+        },
+        body: JSON.stringify({
+          text: asset.text,
+          model_id: "eleven_multilingual_v2",
+          voice_settings: {
+            stability: 0.5,
+            similarity_boost: 0.75
+          }
+        })
       });
       
+      if (!response.ok) {
+        throw new Error(`HTTP error ${response.status}: ${await response.text()}`);
+      }
+      
+      const arrayBuffer = await response.arrayBuffer();
+      fs.writeFileSync(filePath, Buffer.from(arrayBuffer));
       console.log(`Success! Saved to ${filePath}`);
     } catch (err) {
-      console.error(`Error generating ${asset.file}:`, err);
+      console.error(`Error generating ${asset.file}:`, err.message);
       // Wait and try once more if it fails
       try {
         console.log(`Retrying ${asset.file}...`);
-        const { audioStream } = tts.toStream(asset.text);
-        const writer = fs.createWriteStream(filePath);
-        audioStream.pipe(writer);
-        
-        await new Promise((resolve, reject) => {
-          writer.on('finish', resolve);
-          writer.on('error', (err) => {
-            writer.close();
-            reject(err);
-          });
-          audioStream.on('error', (err) => {
-            writer.close();
-            reject(err);
-          });
+        const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}`, {
+          method: 'POST',
+          headers: {
+            'xi-api-key': API_KEY,
+            'Content-Type': 'application/json',
+            'Accept': 'audio/mpeg'
+          },
+          body: JSON.stringify({
+            text: asset.text,
+            model_id: "eleven_multilingual_v2",
+            voice_settings: {
+              stability: 0.5,
+              similarity_boost: 0.75
+            }
+          })
         });
+        
+        if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+        const arrayBuffer = await response.arrayBuffer();
+        fs.writeFileSync(filePath, Buffer.from(arrayBuffer));
         console.log(`Success on retry! Saved to ${filePath}`);
       } catch (retryErr) {
-        console.error(`Failed to generate ${asset.file} twice:`, retryErr);
+        console.error(`Failed to generate ${asset.file} twice:`, retryErr.message);
       }
     }
     
-    // Slight delay to be gentle on MS servers
-    await new Promise(resolve => setTimeout(resolve, 800));
+    // 500ms delay between API calls
+    await new Promise(resolve => setTimeout(resolve, 500));
   }
   
-  // Clean disconnect
-  tts.close();
-  console.log("\nAll speech files have been generated successfully!");
+  console.log("\nAll 24 ElevenLabs Alice speech files have been generated successfully!");
 }
 
 generateAll();
