@@ -13,43 +13,38 @@ if (!fs.existsSync(audioDir)) {
   console.log(`Created directory: ${audioDir}`);
 }
 
-const API_KEY = 'sk_b93df5c147f0d19c2461b4833ec17e7de0de0e900df2d13a';
+const API_KEY = 'sk_0af55b573c54fe31387443150c45624fed865ccc914cd486';
 const VOICE_ID = 'Xb7hH8MSUJpSbSDYk0k2'; // Alice (reference voice)
 
+const getVoiceSettings = (style) => {
+  switch (style) {
+    case "celebration":
+      return { stability: 0.12, similarity_boost: 0.45, style: 0.75, use_speaker_boost: true };
+    case "encouragement":
+      return { stability: 0.16, similarity_boost: 0.5, style: 0.65, use_speaker_boost: true };
+    case "question":
+      return { stability: 0.2, similarity_boost: 0.55, style: 0.55, use_speaker_boost: true };
+    case "emphasis":
+      return { stability: 0.16, similarity_boost: 0.5, style: 0.6, use_speaker_boost: true };
+    case "thinking":
+      return { stability: 0.24, similarity_boost: 0.6, style: 0.35, use_speaker_boost: true };
+    default:
+      return { stability: 0.2, similarity_boost: 0.55, style: 0.5, use_speaker_boost: true };
+  }
+};
+
 const assets = [
-  { file: "welcome", text: "Fact Families Subtraction. Recognize and complete fact families for subtraction. Join Mio the Owl and Benny the Bear to learn how addition and subtraction equations form a happy math family!" },
-  { file: "wonder", text: "How do subtraction and addition equations make a family? Fact families show how addition and subtraction are connected like best friends!" },
-  { file: "wonder_reveal", text: "We have a family of three, five, and eight. If we have eight biscuits and give five to Lily, how many are left?" },
-  { file: "wonder_revealed", text: "Awesome! Eight minus five equals three. Now let's explore Benny the Bear's cookie story!" },
-  { file: "story1", text: "Benny the Bear has eight yummy cookies in his basket. He wants to share them with his friend Lily the Rabbit, so he gives five cookies to her. Benny wonders... How many cookies do I have left in the basket?" },
-  { file: "story2", text: "To find out, we take away the five cookies he gave to Lily. Taking away is called subtraction. When we subtract, the number gets smaller! Eight take away five leaves three!" },
-  { file: "story3", text: "Benny drew a special picture called a number bond. He put the whole eight at the top. Then he made two branches for the parts: five for Lily, and three for him. The whole minus a part equals the other part, he said." },
-  { file: "story4", text: "Benny was so excited! He learned he could use number bonds to solve subtraction word problems easily. Can we practice more? he asked." },
-  { file: "simulate", text: "Welcome to the sandbox! Change the sliders or click on the beads to see how the addition and subtraction sentences change! Or choose the balance scales tab to find family equations." },
-  { file: "reflect", text: "Lesson Completed! Fact Families Subtraction Master Badge Unlocked! Save your thoughts in the reflection journal." },
-  { file: "correct", text: "Great job! That's correct!" },
-  { file: "wrong", text: "Oops! Not quite right. Let's try again!" },
-  { file: "q1", text: "Which subtraction sentence belongs to the fact family of three, five, and eight?" },
-  { file: "q2", text: "Complete the sentence: fifteen minus nine equals what number?" },
-  { file: "q3", text: "If ten minus three equals seven, what is the other subtraction sentence in this family?" },
-  { file: "q4", text: "Which equation does not belong to the fact family of four, eight, and twelve?" },
-  { file: "q5", text: "Benny has fourteen biscuits. He gives six biscuits to Lily. How many biscuits does Benny have left?" },
-  { file: "q6", text: "In the fact family of four, eleven, and fifteen, what is the whole number?" },
-  { file: "q7", text: "Which subtraction sentence belongs to the fact family of six, seven, and thirteen?" },
-  { file: "q8", text: "Solve the missing part: sixteen minus what number equals nine?" },
-  { file: "q9", text: "Which of these does not belong to the same family as eighteen minus ten equals eight?" },
-  { file: "q10", text: "Mia had seventeen stickers. She used eight of them. How many stickers does she have now?" },
-  { file: "q11", text: "Complete the number bond subtraction: twenty minus twelve equals what?" },
-  { file: "q12", text: "Which subtraction sentence belongs to the fact family of nine, eight, and seventeen?" }
+  { file: "correct", text: "Very good!", style: "celebration" }
 ];
 
 async function generateAll() {
-  console.log("Starting speech generation for 24 files with ElevenLabs Alice voice...\n");
+  console.log("Starting speech generation for 24 files with ElevenLabs Alice voice (Eleven v3 Settings)...\n");
   
   for (let i = 0; i < assets.length; i++) {
     const asset = assets[i];
     const filePath = path.join(audioDir, `${asset.file}.mp3`);
-    console.log(`[${i + 1}/${assets.length}] Synthesizing "${asset.file}.mp3" -> "${asset.text}"`);
+    const settings = getVoiceSettings(asset.style);
+    console.log(`[${i + 1}/${assets.length}] Synthesizing "${asset.file}.mp3" (style: ${asset.style}) -> "${asset.text}"`);
     
     try {
       const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}`, {
@@ -61,11 +56,8 @@ async function generateAll() {
         },
         body: JSON.stringify({
           text: asset.text,
-          model_id: "eleven_multilingual_v2",
-          voice_settings: {
-            stability: 0.5,
-            similarity_boost: 0.75
-          }
+          model_id: "eleven_v3",
+          voice_settings: settings
         })
       });
       
@@ -90,11 +82,8 @@ async function generateAll() {
           },
           body: JSON.stringify({
             text: asset.text,
-            model_id: "eleven_multilingual_v2",
-            voice_settings: {
-              stability: 0.5,
-              similarity_boost: 0.75
-            }
+            model_id: "eleven_v3",
+            voice_settings: settings
           })
         });
         

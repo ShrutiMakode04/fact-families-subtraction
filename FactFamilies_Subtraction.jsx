@@ -206,6 +206,7 @@ export default function App() {
 
   const triggerPhaseAudio = (currentPhase) => {
     if (currentPhase === "welcome") playAudio("welcome");
+    else if (currentPhase === "wonder") playAudio("wonder");
     else if (currentPhase === "story") playAudio("story1");
     else if (currentPhase === "simulate") playAudio("simulate");
     else if (currentPhase === "reflect") playAudio("reflect");
@@ -380,11 +381,20 @@ function WelcomeScreen({ onStart }) {
 function WonderPhase({ onNext, onBack }) {
   const [step, setStep] = useState(1); // 1 = Question card, 2 = Clue card flip
   const [revealed, setRevealed] = useState(false);
+  const [isFirstMount, setIsFirstMount] = useState(true);
 
   useEffect(() => {
+    if (isFirstMount) {
+      setIsFirstMount(false);
+      return;
+    }
     if (step === 1) {
       playAudio("wonder");
-    } else if (step === 2 && !revealed) {
+    }
+  }, [step]);
+
+  useEffect(() => {
+    if (step === 2 && !revealed) {
       playAudio("wonder_reveal");
     }
   }, [step, revealed]);

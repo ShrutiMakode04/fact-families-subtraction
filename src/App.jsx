@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import SimulatePhase from './SimulatePhase';
 import { 
   Search, BookOpen, FlaskConical, Gamepad2, BookMarked, 
   ArrowRight, ArrowLeft, Trophy, Star, Sparkles, 
@@ -27,9 +28,9 @@ const stopAudio = () => {
   }
 };
 
-const PHASES = ["welcome", "wonder", "story", "simulate", "play", "reflect"];
+const PHASES = ["welcome", "wonder", "story", "simulate", "practice", "reflect"];
 
-// 12 Quiz Questions for Play Phase
+// 20 Quiz Questions for Practice Phase
 const STATIC_QUESTIONS = [
   {
     id: "q1",
@@ -172,13 +173,124 @@ const STATIC_QUESTIONS = [
     correctAnswer: "17 - 8 = 9",
     hint: "Find the subtraction sentence that uses 8, 9, and 17.",
     explanation: "17 - 8 = 9 belongs to the family because 17 is the whole, and 8 and 9 are parts."
+  },
+  {
+    id: "q13",
+    type: "CHOOSE",
+    prompt: "Which subtraction sentence belongs to the fact family of 2, 7, and 9?",
+    whole: 9,
+    part1: 2,
+    part2: 7,
+    options: ["9 - 7 = 2", "9 - 5 = 4", "7 - 2 = 5", "9 + 2 = 11"],
+    correctAnswer: "9 - 7 = 2",
+    hint: "Use only the numbers 2, 7, and 9.",
+    explanation: "9 - 7 = 2 uses all three numbers from the fact family."
+  },
+  {
+    id: "q14",
+    type: "INPUT",
+    prompt: "Complete the sentence: 14 minus 9 equals what number?",
+    whole: 14,
+    part1: 9,
+    part2: 5,
+    correctAnswer: "5",
+    hint: "What number plus 9 makes 14?",
+    explanation: "14 minus 9 equals 5."
+  },
+  {
+    id: "q15",
+    type: "CHOOSE",
+    prompt: "If 11 minus 6 equals 5, what is the other subtraction sentence in this family?",
+    whole: 11,
+    part1: 6,
+    part2: 5,
+    options: ["11 - 5 = 6", "6 - 5 = 1", "11 + 6 = 17", "11 - 4 = 7"],
+    correctAnswer: "11 - 5 = 6",
+    hint: "Start with the whole number 11 and subtract the other part.",
+    explanation: "11 - 5 = 6 uses the same fact family."
+  },
+  {
+    id: "q16",
+    type: "ODD_ONE_OUT",
+    prompt: "Which equation does NOT belong to the fact family of 5, 10, and 15?",
+    whole: 15,
+    part1: 5,
+    part2: 10,
+    options: ["15 - 5 = 10", "15 - 10 = 5", "5 + 10 = 15", "15 - 6 = 9"],
+    correctAnswer: "15 - 6 = 9",
+    hint: "Find the one using numbers other than 5, 10, and 15.",
+    explanation: "15 - 6 = 9 uses 6 and 9 which are not in the family."
+  },
+  {
+    id: "q17",
+    type: "CHOOSE",
+    prompt: "Lily has 16 carrots. She eats 7 carrots. How many carrots does Lily have left?",
+    whole: 16,
+    part1: 7,
+    part2: 9,
+    options: ["8", "9", "10", "11"],
+    correctAnswer: "9",
+    hint: "Subtract 7 from 16.",
+    explanation: "16 - 7 = 9."
+  },
+  {
+    id: "q18",
+    type: "CHOOSE",
+    prompt: "In the fact family of 8, 9, and 17, what is the whole number?",
+    whole: 17,
+    part1: 8,
+    part2: 9,
+    options: ["8", "9", "17", "20"],
+    correctAnswer: "17",
+    hint: "The whole number is the sum of the other two.",
+    explanation: "17 is the whole number."
+  },
+  {
+    id: "q19",
+    type: "CHOOSE",
+    prompt: "Which subtraction sentence belongs to the fact family of 4, 9, and 13?",
+    whole: 13,
+    part1: 4,
+    part2: 9,
+    options: ["13 - 9 = 4", "13 - 3 = 10", "9 - 4 = 5", "13 + 4 = 17"],
+    correctAnswer: "13 - 9 = 4",
+    hint: "Use only the numbers 4, 9, and 13.",
+    explanation: "13 - 9 = 4 uses the family numbers."
+  },
+  {
+    id: "q20",
+    type: "CHOOSE",
+    prompt: "Solve the missing part: 15 minus what number equals 8?",
+    whole: 15,
+    part1: 8,
+    part2: 7,
+    options: ["6", "7", "8", "9"],
+    correctAnswer: "7",
+    hint: "What number plus 8 equals 15?",
+    explanation: "15 - 7 = 8."
   }
 ];
+
+function FloatingNumbers() {
+  const nums = useMemo(() => Array.from({ length: 20 }, () => ({
+    val: Math.floor(Math.random() * 20),
+    x: Math.random() * 100,
+    delay: Math.random() * -20,
+    dur: 15 + Math.random() * 10
+  })), []);
+  return (
+    <div className="floating-numbers">
+      {nums.map((n, i) => (
+        <div key={i} className="floating-number" style={{ left: `${n.x}%`, animationDelay: `${n.delay}s`, animationDuration: `${n.dur}s` }}>{n.val}</div>
+      ))}
+    </div>
+  );
+}
 
 export default function App() {
   const [phase, setPhase] = useState("welcome");
   const [muted, setMuted] = useState(false);
-  const [playScore, setPlayScore] = useState({ correct: 0, total: 12, xp: 0 });
+  const [playScore, setPlayScore] = useState({ correct: 0, total: 20, xp: 0 });
 
   const phaseIndex = PHASES.indexOf(phase);
 
@@ -205,9 +317,9 @@ export default function App() {
   };
 
   const triggerPhaseAudio = (currentPhase) => {
-    if (currentPhase === "welcome") playAudio("welcome");
+    if (currentPhase === "wonder") playAudio("wonder");
     else if (currentPhase === "story") playAudio("story1");
-    else if (currentPhase === "simulate") playAudio("simulate");
+    // Simulate audio is handled inside SimulatePhase itself
     else if (currentPhase === "reflect") playAudio("reflect");
   };
 
@@ -218,14 +330,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen relative text-white font-sans overflow-x-hidden selection:bg-[#ffb703] selection:text-[#0b0d1b] pb-12">
-      {/* Background Layer */}
-      <div className="fixed inset-0 bg-[#090a15] z-0" />
-      <div className="fixed inset-0 bg-gradient-to-b from-[#090a15] via-[#0d0e20] to-[#121324] z-0" />
+      <FloatingNumbers />
 
       {/* Audio Mute Button */}
       <button 
         onClick={toggleMute} 
-        className="fixed top-4 right-4 z-50 p-3 bg-white/10 hover:bg-white/20 active:scale-95 transition-all rounded-full border border-white/20"
+        className="fixed top-20 right-4 z-50 p-3 bg-white/10 hover:bg-white/20 active:scale-95 transition-all rounded-full border border-white/20"
         aria-label="Toggle audio mute"
       >
         {muted ? <VolumeX className="w-5 h-5 text-red-400" /> : <Volume2 className="w-5 h-5 text-white" />}
@@ -249,7 +359,7 @@ export default function App() {
               { id: "wonder", label: "Wonder", num: "01" },
               { id: "story", label: "Story", num: "02" },
               { id: "simulate", label: "Simulate", num: "03" },
-              { id: "play", label: "Play", num: "04" },
+              { id: "practice", label: "Practice", num: "04" },
               { id: "reflect", label: "Reflect", num: "05" }
             ].map((step, idx) => {
               const isActive = phase === step.id;
@@ -278,12 +388,12 @@ export default function App() {
       {/* Main app content frame */}
       <div className="relative z-30 app-container pt-8 pb-12 px-4 flex flex-col items-center">
         <AnimatePresence mode="wait">
-          {phase === "welcome" && <WelcomeScreen onStart={handleNext} />}
+          {phase === "welcome" && <WelcomeScreen onStart={handleNext} playAudio={playAudio} stopAudio={stopAudio} />}
           {phase === "wonder" && <WonderPhase onNext={handleNext} onBack={() => setPhase("welcome")} />}
           {phase === "story" && <StoryPhase onNext={handleNext} onBack={() => setPhase("wonder")} />}
-          {phase === "simulate" && <SimulatePhase onNext={handleNext} onBack={() => setPhase("story")} />}
-          {phase === "play" && <PlayPhase onComplete={(results) => { setPlayScore(results); handleNext(); }} onBack={() => setPhase("simulate")} />}
-          {phase === "reflect" && <ReflectPhase score={playScore} onRestart={() => setPhase("welcome")} onBack={() => setPhase("play")} />}
+          {phase === "simulate" && <SimulatePhase onNext={handleNext} onBack={() => setPhase("story")} playAudio={playAudio} stopAudio={stopAudio} />}
+          {phase === "practice" && <PlayPhase onComplete={(results) => { setPlayScore(results); handleNext(); }} onBack={() => setPhase("simulate")} />}
+          {phase === "reflect" && <ReflectPhase score={playScore} onRestart={() => setPhase("welcome")} onBack={() => setPhase("practice")} />}
         </AnimatePresence>
       </div>
     </div>
@@ -293,7 +403,9 @@ export default function App() {
 /* -------------------------------------------------------------------------- */
 /*                                WELCOME SCREEN                              */
 /* -------------------------------------------------------------------------- */
-function WelcomeScreen({ onStart }) {
+function WelcomeScreen({ onStart, playAudio, stopAudio }) {
+  const [hasStartedLearning, setHasStartedLearning] = useState(false);
+
   return (
     <motion.div 
       initial={{ opacity: 0, y: 30 }} 
@@ -311,11 +423,6 @@ function WelcomeScreen({ onStart }) {
       <h2 className="text-4xl sm:text-5xl font-display font-black text-[#ffb703] mb-4">
         ➖ Subtraction
       </h2>
-      <p className="text-sm sm:text-base text-white/50 mb-8 font-semibold">
-        Lesson 3.3 · Recognize and complete fact families for subtraction
-      </p>
-
-      {/* Mascot Frame */}
       <div className="relative mt-4 mb-8 flex flex-col items-center">
         <motion.div 
           animate={{ y: [0, -6, 0] }}
@@ -325,7 +432,6 @@ function WelcomeScreen({ onStart }) {
           🦉
         </motion.div>
         
-        {/* Mascot speech bubble */}
         <motion.div 
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -340,7 +446,6 @@ function WelcomeScreen({ onStart }) {
         Join Mio the Owl and Benny the Bear to learn how addition and subtraction equations form a happy math family!
       </p>
 
-      {/* Learning Journey milestone block */}
       <div className="bg-[#15162a] border border-[#232546] rounded-3xl p-6 sm:p-8 w-full max-w-2xl shadow-xl text-left">
         <div className="text-[#ffb703] font-display font-black text-sm uppercase tracking-widest mb-6 text-center">
           YOUR LEARNING JOURNEY
@@ -350,7 +455,7 @@ function WelcomeScreen({ onStart }) {
             { icon: Search, label: "Wonder", desc: "House mystery" },
             { icon: BookOpen, label: "Story", desc: "Benny's cookies" },
             { icon: FlaskConical, label: "Simulate", desc: "Sandbox math" },
-            { icon: Gamepad2, label: "Play", desc: "Math challenges" },
+            { icon: Gamepad2, label: "Practice", desc: "Math challenges" },
             { icon: BookMarked, label: "Reflect", desc: "Journal entry" }
           ].map((mile, i) => (
             <div key={i} className="flex flex-col items-center bg-[#1d1f3b] border border-white/5 p-4 rounded-2xl">
@@ -362,14 +467,27 @@ function WelcomeScreen({ onStart }) {
         </div>
       </div>
 
-      <motion.button
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        onClick={() => { stopAudio(); onStart(); }}
-        className="bg-[#ffb703] text-[#0b0d1b] font-display font-black text-xl px-12 py-5 rounded-full mt-10 flex items-center gap-2 hover:bg-[#ffd54f] transition-colors shadow-xl"
-      >
-        🚀 Begin Your Journey!
-      </motion.button>
+      {!hasStartedLearning ? (
+        <motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => { playAudio("welcome"); setHasStartedLearning(true); }}
+          className="bg-[#06D6A0] text-[#0b0d1b] font-display font-black text-xl px-12 py-5 rounded-full mt-10 flex items-center gap-2 hover:bg-[#05c491] transition-colors shadow-xl"
+        >
+          Start Learning
+        </motion.button>
+      ) : (
+        <motion.button
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => { stopAudio(); onStart(); }}
+          className="bg-[#ffb703] text-[#0b0d1b] font-display font-black text-xl px-12 py-5 rounded-full mt-10 flex items-center gap-2 hover:bg-[#ffd54f] transition-colors shadow-xl"
+        >
+          🚀 Begin Your Journey!
+        </motion.button>
+      )}
     </motion.div>
   );
 }
@@ -380,11 +498,20 @@ function WelcomeScreen({ onStart }) {
 function WonderPhase({ onNext, onBack }) {
   const [step, setStep] = useState(1); // 1 = Question card, 2 = Clue card flip
   const [revealed, setRevealed] = useState(false);
+  const [isFirstMount, setIsFirstMount] = useState(true);
 
   useEffect(() => {
+    if (isFirstMount) {
+      setIsFirstMount(false);
+      return;
+    }
     if (step === 1) {
       playAudio("wonder");
-    } else if (step === 2 && !revealed) {
+    }
+  }, [step]);
+
+  useEffect(() => {
+    if (step === 2 && !revealed) {
       playAudio("wonder_reveal");
     }
   }, [step, revealed]);
@@ -603,6 +730,14 @@ function StoryPhase({ onNext, onBack }) {
     }
   ];
 
+  useEffect(() => {
+    // Preload images instantly
+    steps.forEach(s => {
+      const img = new Image();
+      img.src = s.image;
+    });
+  }, []);
+
   const currentStep = steps[step];
 
   const handleNextStep = () => {
@@ -630,78 +765,56 @@ function StoryPhase({ onNext, onBack }) {
       initial={{ opacity: 0 }} 
       animate={{ opacity: 1 }} 
       exit={{ opacity: 0 }}
-      className="max-w-3xl w-full px-4"
+      className="max-w-6xl w-full px-4"
     >
       <div className="bg-[#15162a] border border-[#232546] rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col items-center">
-        {/* Step Title & Progress */}
         <div className="flex justify-between items-center w-full mb-6 pb-4 border-b border-white/5">
-          <h2 className="text-xl sm:text-2xl font-display font-black text-[#ffb703]">
+          <h2 className="text-2xl sm:text-3xl font-display font-black text-[#ffb703]">
             {currentStep.title}
           </h2>
-          <div className="text-xs sm:text-sm font-bold text-white/40">
+          <div className="text-sm font-bold text-white/40">
             Slide {step + 1} of {steps.length}
           </div>
         </div>
 
-        {/* Dynamic Image frame with absolute dimensions to prevent scaling issues */}
-        <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl overflow-hidden border-4 border-white/5 mb-8 bg-[#0d0e20] shadow-md">
-          <img 
-            src={currentStep.image} 
-            alt={`Story step ${step + 1}`} 
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#090a15]/50 to-transparent pointer-events-none" />
+        <div className="flex flex-col md:flex-row w-full gap-8">
+          <div className="relative flex-1 aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border-4 border-white/5 bg-[#0d0e20] shadow-md">
+            {/* Render all images hidden for instant load, show only active */}
+            {steps.map((s, idx) => (
+              <img 
+                key={s.image}
+                src={s.image} 
+                alt={`Story step ${idx + 1}`} 
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${idx === step ? 'opacity-100' : 'opacity-0'}`}
+              />
+            ))}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#090a15]/50 to-transparent pointer-events-none" />
 
-          {/* Overlays */}
-          {currentStep.overlays.map((lay, i) => (
-            <motion.div
-              key={i}
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className={`absolute px-4 py-1.5 rounded-xl font-display font-black text-sm text-white border border-white/10 shadow-md ${lay.color || 'bg-[#090a15]/90'}`}
-              style={{ left: lay.x, top: lay.y }}
-            >
-              {lay.label}
-            </motion.div>
-          ))}
-
-          {/* Mascot Hopping Coordinates */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`mascot-${step}`}
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ 
-                opacity: 1, 
-                scale: 1,
-                left: currentStep.mascotPos.x, 
-                top: currentStep.mascotPos.y,
-                y: [0, -12, 0] 
-              }}
-              transition={{ 
-                type: "spring", 
-                stiffness: 80, 
-                damping: 10,
-                y: { repeat: 1, duration: 0.4 } 
-              }}
-              className="absolute w-12 h-12 bg-purple-600/95 border-2 border-white rounded-full flex items-center justify-center text-2xl shadow-lg pointer-events-none -translate-x-1/2 -translate-y-1/2"
-            >
-              🦉
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Narrative Narration box */}
-        <div className="bg-[#1d1f3b] border border-white/5 rounded-2xl p-5 w-full text-left flex gap-4 items-start">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] border border-white/20 flex items-center justify-center text-xl flex-shrink-0">
-            🦉
+            {currentStep.overlays.map((lay, i) => (
+              <motion.div
+                key={i}
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className={`absolute px-4 py-1.5 rounded-xl font-display font-black text-sm text-white border border-white/10 shadow-md ${lay.color || 'bg-[#090a15]/90'}`}
+                style={{ left: lay.x, top: lay.y }}
+              >
+                {lay.label}
+              </motion.div>
+            ))}
           </div>
-          <div>
-            <div className="text-xs font-black uppercase text-[#ffb703] tracking-widest mb-1">Mio the Owl Says:</div>
-            <p className="text-base text-white/80 leading-relaxed font-semibold">
+
+          <div className="flex-1 bg-[#1d1f3b] border border-white/5 rounded-2xl p-6 sm:p-8 flex flex-col gap-6 justify-center">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] border border-white/20 flex items-center justify-center text-2xl flex-shrink-0">
+                🦉
+              </div>
+              <div className="text-sm font-black uppercase text-[#ffb703] tracking-widest">Mio the Owl Says:</div>
+            </div>
+            <p className="text-xl sm:text-2xl text-white font-black leading-relaxed">
               {currentStep.text}
             </p>
             {currentStep.highlightText && (
-              <div className="mt-3 inline-flex items-center gap-2 bg-[#ffb703]/10 border border-[#ffb703]/20 px-3.5 py-1.5 rounded-xl font-display font-black text-sm text-[#ffb703] shadow-inner">
+              <div className="inline-flex items-center self-start gap-2 bg-[#ffb703]/10 border border-[#ffb703]/20 px-5 py-3 rounded-xl font-display font-black text-lg text-[#ffb703] shadow-inner">
                 ✨ {currentStep.highlightText} ✨
               </div>
             )}
@@ -709,7 +822,6 @@ function StoryPhase({ onNext, onBack }) {
         </div>
       </div>
 
-      {/* Slide Navigator row */}
       <div className="flex justify-between items-center mt-10 w-full">
         <button 
           onClick={handlePrevStep} 
@@ -732,290 +844,7 @@ function StoryPhase({ onNext, onBack }) {
 /* -------------------------------------------------------------------------- */
 /*                               3. SIMULATE PHASE                            */
 /* -------------------------------------------------------------------------- */
-function SimulatePhase({ onNext, onBack }) {
-  const [tab, setTab] = useState("house"); // "house" or "scale"
 
-  // Simulator Tab 1 states
-  const [whole, setWhole] = useState(8);
-  const [partA, setPartA] = useState(3);
-  const partB = whole - partA;
-
-  // Simulator Tab 2 states
-  const targetHouse = { whole: 12, part1: 4, part2: 8 };
-  const [houseEquations, setHouseEquations] = useState([]); // Equations placed in house
-  const [scaleEquations, setScaleEquations] = useState([
-    { eq: "12 − 8 = 4", correct: true },
-    { eq: "12 − 4 = 8", correct: true },
-    { eq: "4 + 8 = 12", correct: true },
-    { eq: "8 + 4 = 12", correct: true },
-    { eq: "12 − 3 = 9", correct: false },
-    { eq: "12 − 2 = 10", correct: false }
-  ]);
-  const [shakeCard, setShakeCard] = useState(null);
-
-  const handleCardClick = (card, idx) => {
-    if (card.correct) {
-      if (!houseEquations.includes(card.eq)) {
-        setHouseEquations([...houseEquations, card.eq]);
-        playAudio("correct");
-      }
-    } else {
-      setShakeCard(idx);
-      playAudio("wrong");
-      setTimeout(() => setShakeCard(null), 500);
-    }
-  };
-
-  const resetScaleGame = () => {
-    setHouseEquations([]);
-  };
-
-  return (
-    <motion.div 
-      initial={{ opacity: 0 }} 
-      animate={{ opacity: 1 }} 
-      exit={{ opacity: 0 }}
-      className="max-w-4xl w-full px-4 flex flex-col items-center"
-    >
-      {/* Simulation Tab Selection header */}
-      <div className="flex bg-[#15162a] border border-[#232546] p-1.5 rounded-2xl mb-8">
-        <button
-          onClick={() => setTab("house")}
-          className={`px-6 py-2.5 rounded-xl font-display font-bold text-sm sm:text-base transition-all ${tab === "house" ? 'bg-[#ffb703] text-[#0b0d1b] shadow' : 'text-white/60 hover:text-white'}`}
-        >
-          🏠 Fact Family House
-        </button>
-        <button
-          onClick={() => setTab("scale")}
-          className={`px-6 py-2.5 rounded-xl font-display font-bold text-sm sm:text-base transition-all ${tab === "scale" ? 'bg-[#ffb703] text-[#0b0d1b] shadow' : 'text-white/60 hover:text-white'}`}
-        >
-          ⚖️ Balance Scales
-        </button>
-      </div>
-
-      <AnimatePresence mode="wait">
-        {tab === "house" ? (
-          // Simulation 1: House and split sliders
-          <motion.div 
-            key="sim-house"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            className="w-full grid grid-cols-1 md:grid-cols-2 gap-8"
-          >
-            {/* Left controller box */}
-            <div className="bg-[#15162a] border border-[#232546] rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-center">
-              <h3 className="text-xl font-display font-black text-white mb-6 flex items-center gap-2">
-                <FlaskConical className="w-5 h-5 text-[#ffb703]" />
-                Interactive Sandbox
-              </h3>
-
-              {/* Slider 1: Whole */}
-              <div className="mb-6">
-                <div className="flex justify-between text-sm font-bold text-white/70 mb-2">
-                  <span>Whole (Total Beads)</span>
-                  <span className="text-[#ffb703] font-display font-black text-lg">{whole}</span>
-                </div>
-                <input 
-                  type="range" 
-                  min="5" 
-                  max="20" 
-                  value={whole} 
-                  onChange={(e) => {
-                    const w = parseInt(e.target.value);
-                    setWhole(w);
-                    if (partA >= w) setPartA(w - 1);
-                  }}
-                  className="w-full accent-[#ffb703] bg-white/10 h-2 rounded-lg cursor-pointer"
-                />
-              </div>
-
-              {/* Slider 2: Part A */}
-              <div className="mb-8">
-                <div className="flex justify-between text-sm font-bold text-white/70 mb-2">
-                  <span>Part A (Red Beads)</span>
-                  <span className="text-[#ef476f] font-display font-black text-lg">{partA}</span>
-                </div>
-                <input 
-                  type="range" 
-                  min="1" 
-                  max={whole - 1} 
-                  value={partA} 
-                  onChange={(e) => setPartA(parseInt(e.target.value))}
-                  className="w-full accent-[#ef476f] bg-white/10 h-2 rounded-lg cursor-pointer"
-                />
-              </div>
-
-              {/* Bead Splitting Box */}
-              <div className="bg-[#0d0e20] border border-white/5 rounded-2xl p-6 flex flex-col items-center">
-                <div className="text-xs font-bold text-white/40 uppercase tracking-wider mb-4">Beads split visualizer</div>
-                <div className="flex flex-wrap gap-2 justify-center max-w-sm">
-                  {Array.from({ length: whole }).map((_, i) => {
-                    const isPartA = i < partA;
-                    return (
-                      <motion.div
-                        key={i}
-                        layout
-                        onClick={() => setPartA(i + 1 < whole ? i + 1 : i)}
-                        className={`w-9 h-9 rounded-full flex items-center justify-center text-lg cursor-pointer shadow transition-transform hover:scale-105 active:scale-95 ${isPartA ? 'bg-[#ef476f] border border-[#ff85a2]' : 'bg-[#06d6a0] border border-[#a2ffd6]'}`}
-                      >
-                        {isPartA ? "🔴" : "🟢"}
-                      </motion.div>
-                    );
-                  })}
-                </div>
-                <div className="flex justify-around w-full mt-6 text-sm font-bold">
-                  <span className="text-[#ef476f]">🔴 Part A: {partA}</span>
-                  <span className="text-white/20">|</span>
-                  <span className="text-[#06d6a0]">🟢 Part B: {partB}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right fact family house visualizer */}
-            <div className="bg-[#15162a] border border-[#232546] rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col items-center">
-              <div className="w-full max-w-xs flex flex-col items-center">
-                
-                {/* House Roof */}
-                <div className="w-0 h-0 border-l-[110px] border-l-transparent border-r-[110px] border-r-transparent border-b-[80px] border-b-[#8B5CF6] relative">
-                  <div className="absolute top-[35px] left-1/2 -translate-x-1/2 flex items-center gap-4 text-white z-10">
-                    <span className="font-display font-black text-2xl bg-[#ffb703] text-[#0b0d1b] w-10 h-10 rounded-full flex items-center justify-center border-2 border-white">{whole}</span>
-                  </div>
-                  <div className="absolute top-[80px] left-[-60px] flex gap-12">
-                    <span className="font-display font-black text-lg bg-[#ef476f] text-white w-8 h-8 rounded-full flex items-center justify-center border border-white">{partA}</span>
-                    <span className="font-display font-black text-lg bg-[#06d6a0] text-white w-8 h-8 rounded-full flex items-center justify-center border border-white">{partB}</span>
-                  </div>
-                </div>
-
-                {/* House Body */}
-                <div className="w-[220px] bg-[#1d1f3b] border-2 border-t-0 border-[#8B5CF6] rounded-b-2xl p-6 flex flex-col gap-3 shadow-inner">
-                  {[
-                    `${whole} − ${partA} = ${partB}`,
-                    `${whole} − ${partB} = ${partA}`,
-                    `${partA} + ${partB} = ${whole}`,
-                    `${partB} + ${partA} = ${whole}`
-                  ].map((eq, i) => (
-                    <motion.div
-                      key={i}
-                      layout
-                      className={`py-2 px-3 rounded-lg text-center font-display font-black text-lg sm:text-xl border ${i < 2 ? 'bg-[#ef476f]/5 border-[#ef476f]/20 text-[#ef476f]' : 'bg-[#06d6a0]/5 border-[#06d6a0]/20 text-[#06d6a0]'}`}
-                    >
-                      {eq}
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-8 text-center text-xs sm:text-sm text-white/50 leading-relaxed font-semibold max-w-sm">
-                Change the sliders or click on the beads on the left to see how the addition and subtraction sentences change!
-              </div>
-            </div>
-          </motion.div>
-        ) : (
-          // Simulation 2: Interactive drag/drop balance scales
-          <motion.div 
-            key="sim-scale"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            className="w-full flex flex-col items-center"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
-              
-              {/* Left Side: Fact Family Target House */}
-              <div className="bg-[#15162a] border border-[#232546] rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col items-center">
-                <h4 className="font-display font-black text-[#ffb703] text-lg mb-4 text-center">Fact Family House (12, 4, 8)</h4>
-                
-                {/* Roof */}
-                <div className="w-0 h-0 border-l-[90px] border-l-transparent border-r-[90px] border-r-transparent border-b-[60px] border-b-[#8B5CF6] relative">
-                  <div className="absolute top-[25px] left-1/2 -translate-x-1/2 z-10 font-display font-black text-xl bg-[#ffb703] text-[#0b0d1b] w-9 h-9 rounded-full flex items-center justify-center border-2 border-white">{targetHouse.whole}</div>
-                  <div className="absolute top-[60px] left-[-45px] flex gap-8">
-                    <span className="font-display font-black text-base bg-[#ef476f] text-white w-7 h-7 rounded-full flex items-center justify-center border border-white">{targetHouse.part1}</span>
-                    <span className="font-display font-black text-base bg-[#06d6a0] text-white w-7 h-7 rounded-full flex items-center justify-center border border-white">{targetHouse.part2}</span>
-                  </div>
-                </div>
-
-                {/* Body (4 Slots) */}
-                <div className="w-[180px] bg-[#1d1f3b] border-2 border-t-0 border-[#8B5CF6] rounded-b-2xl p-4 flex flex-col gap-2 min-h-[180px] justify-center items-center">
-                  {houseEquations.length === 0 ? (
-                    <span className="text-white/20 text-xs text-center font-bold italic">Tap correct cards below to place equations here!</span>
-                  ) : (
-                    houseEquations.map((eq, i) => (
-                      <motion.div
-                        key={eq}
-                        initial={{ scale: 0.8, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        className="w-full py-2 px-3 rounded-lg text-center font-display font-black text-base bg-green-500/15 border border-green-500/40 text-green-400 flex justify-between items-center"
-                      >
-                        <span>{eq}</span>
-                        <Check className="w-4 h-4" />
-                      </motion.div>
-                    ))
-                  )}
-                </div>
-
-                {houseEquations.length === 4 && (
-                  <motion.div
-                    initial={{ scale: 0.8 }}
-                    animate={{ scale: [1, 1.05, 1] }}
-                    className="mt-6 bg-[#06D6A0]/10 border border-[#06D6A0]/30 px-4 py-2 rounded-xl text-[#06D6A0] font-black text-sm text-center"
-                  >
-                    🎉 Excellent! All 4 equations placed!
-                  </motion.div>
-                )}
-              </div>
-
-              {/* Right Side: Equation Deck */}
-              <div className="bg-[#15162a] border border-[#232546] rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-center">
-                <h4 className="font-display font-black text-white text-lg mb-4 text-center md:text-left">Select family equations:</h4>
-                <div className="grid grid-cols-2 gap-3">
-                  {scaleEquations.map((card, idx) => {
-                    const isPlaced = houseEquations.includes(card.eq);
-                    return (
-                      <motion.button
-                        key={card.eq}
-                        disabled={isPlaced}
-                        onClick={() => handleCardClick(card, idx)}
-                        animate={shakeCard === idx ? { x: [-8, 8, -8, 8, 0] } : {}}
-                        transition={{ duration: 0.4 }}
-                        className={`p-4 rounded-2xl font-display font-black text-base border-2 text-center transition-all ${isPlaced ? 'bg-green-500/10 border-green-500/30 text-green-400/40 cursor-default line-through' : 'bg-[#1d1f3b] border-white/10 hover:border-[#ffb703] active:scale-95 text-white'}`}
-                      >
-                        {card.eq}
-                      </motion.button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  onClick={resetScaleGame}
-                  className="mt-6 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-widest py-3 rounded-xl transition-all"
-                >
-                  🔄 Reset Scale Game
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="flex justify-between items-center mt-12 w-full border-t border-white/5 pt-8">
-        <button 
-          onClick={() => { stopAudio(); onBack(); }} 
-          className="bg-white/5 border border-white/10 hover:bg-white/10 text-white font-display text-sm font-bold px-6 py-3 rounded-full flex items-center gap-2"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back
-        </button>
-
-        <button 
-          onClick={() => { stopAudio(); onNext(); }} 
-          className="bg-[#ffb703] hover:bg-[#ffd54f] text-[#0b0d1b] font-display font-black text-sm px-6 py-3 rounded-full flex items-center gap-2 shadow-lg"
-        >
-          Next <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
-    </motion.div>
-  );
-}
 
 /* -------------------------------------------------------------------------- */
 /*                                4. PLAY PHASE                               */
